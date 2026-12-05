@@ -19,7 +19,7 @@ footer{margin-top:30px;padding-top:14px;border-top:1px solid #3a1c00;font-size:1
 </style></head><body><main id="m">
 <h1>KATACHI OSCILLATOR / SPECIMEN</h1>
 <div id="body"></div>
-<footer>SUSAKU KATACHI OSCILLATOR<br>BUREAU OF OBSERVATION / RESONANCE STATION<br>(C) 2026 JEFFREY LEE<br><span id="ver">LINK FORMAT 1 / PAGE OF KATACHI 0.9.0-dev.7</span></footer>
+<footer>SUSAKU KATACHI OSCILLATOR<br>BUREAU OF OBSERVATION / RESONANCE STATION<br>(C) 2026 JEFFREY LEE<br><span id="ver">LINK FORMAT 1 / PAGE OF KATACHI 0.9.0-DEV.8</span></footer>
 </main>
 <script>
 /* Hershey fonts (A. V. Hershey 1967; hersheytext, MIT). Engine and link format 1: KATACHI 0.9 (frozen copy). */
@@ -176,7 +176,7 @@ function extrude(strokes,d){ if(d<=0) return strokes; const out=[];
   return out; }
 
 // ---------------- the specimen in a link (format 1; DESIGN §7.7) ----------------
-// Shared by the machine (encode, for the QR on TAKE) and the public page amxile.github.io/katachi/ (decode). Format 1 is frozen:
+// Shared by the machine (encode, for the QR on TAKE) and the public page at K_URL (decode). Format 1 is frozen:
 // a link given to a visitor must sound the same for good, so a change of the engine or of this code is a new format number.
 // Fragment: 1 <kind> <motion> <persp> . <no> . <hz x 10> . <rest>
 //   kind w (word, ASCII only): rest = ret % . round x 1000 . thick % . the text, UTF-8 in base64url; the page rebuilds it exactly.
