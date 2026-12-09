@@ -19,7 +19,7 @@ footer{margin-top:30px;padding-top:14px;border-top:1px solid #3a1c00;font-size:1
 </style></head><body><main id="m">
 <h1>KATACHI OSCILLATOR / SPECIMEN</h1>
 <div id="body"></div>
-<footer>SUSAKU KATACHI OSCILLATOR<br>BUREAU OF OBSERVATION / RESONANCE STATION<br>(C) 2026 JEFFREY LEE<br><span id="ver">LINK FORMAT 1 / PAGE OF KATACHI 0.9.0-DEV.14</span></footer>
+<footer>SUSAKU KATACHI OSCILLATOR<br>BUREAU OF OBSERVATION / RESONANCE STATION<br>(C) 2026 JEFFREY LEE<br><span id="ver">LINK FORMAT 1 / PAGE OF KATACHI 0.9.1</span></footer>
 </main>
 <script>
 /* Hershey fonts (A. V. Hershey 1967; hersheytext, MIT). Engine and link format 1: KATACHI 0.9 (frozen copy). */
@@ -185,14 +185,20 @@ function extrude(strokes,d){ if(d<=0) return strokes; const out=[];
 //   zigzag, in base64url digits of 5 bits with a carry bit. The page joins the points with a closed Catmull-Rom curve.
 const K_URL = 'https://bureauofobservation.com/katachi/';   // dev.14 (owner 2026-12-09): the bureau's own domain; links of earlier builds are sent on to the same page (DESIGN §7.6)
 const K_B64 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
-const K_MOT = { static: 's', swing: 'w', turn: 't', spin: 'p' };
+// 0.9.1 (owner 2026-12-09): SWAY, a very small swing for a photo, added to format 1 as the letter y (the format is otherwise as frozen; a page
+// before 0.9.1 cannot read a link with y, so the public page was updated before any such link was given out)
+const K_MOT = { static: 's', sway: 'y', swing: 'w', turn: 't', spin: 'p' }, SWAY_DEG = 5;     // SWAY: +-5 deg [setting: owner 2026-12-09]
 const K_DATA_MAX = 620;                      // characters of geometry: the QR stays at version 18 or below (89 modules, level L)
-function wordStrokes(lines) { const out = []; let y = 0;
-  for (const ln of lines) { let x = 0;
+// centre (dev.19, owner 2026-12-09: a second line sat flush left under the first): each line moved so the middle of its ink is at x = 0.
+// The public page rebuilds a kind w link without it (format 1 is frozen), so the machine sends a word of two lines as geometry (encodeSpec).
+function wordStrokes(lines, centre = false) { const out = []; let y = 0;
+  for (const ln of lines) { let x = 0; const row = [];
     for (const ch of ln) { const cp = ch.codePointAt(0);
-      if (ch === ' ') x += 6; else if (cp > 32 && cp < 127) { const [p, adv] = hersheyStrokes(ch, x, y + 11, 9 / 21); out.push(...p); x += adv; }
-      else { out.push(...cubicStrokes(ch, x - 1, y - 2)); x += cp < 0x2E80 ? 7 : 12; } }
-    y += 16; }
+      if (ch === ' ') x += 6; else if (cp > 32 && cp < 127) { const [p, adv] = hersheyStrokes(ch, x, y + 11, 9 / 21); row.push(...p); x += adv; }
+      else { row.push(...cubicStrokes(ch, x - 1, y - 2)); x += cp < 0x2E80 ? 7 : 12; } }
+    if (centre && row.length) { let a = 1e9, b = -1e9; for (const q of row) for (const [px] of q) { a = Math.min(a, px); b = Math.max(b, px); } const dx = -(a + b) / 2;
+      for (const q of row) for (const pt of q) pt[0] += dx; }
+    out.push(...row); y += 16; }
   return out; }
 function b64url(bytes) { let s = ''; for (let i = 0; i < bytes.length; i += 3) { const n = (bytes[i] << 16) | ((bytes[i + 1] || 0) << 8) | (bytes[i + 2] || 0), k = Math.min(3, bytes.length - i);
     s += K_B64[n >> 18 & 63] + K_B64[n >> 12 & 63] + (k > 1 ? K_B64[n >> 6 & 63] : '') + (k > 2 ? K_B64[n & 63] : ''); } return s; }
@@ -205,7 +211,7 @@ function geomData(p, K, C, Q) { const M = p.length / 3 - 1; let s = '', pv = [0,
 // spec: { no, q, word (lines) or null, hz, motion, persp, ret, round, thick }
 function encodeSpec(sp) { const head = kind => '1' + kind + K_MOT[sp.motion] + (sp.persp ? 'p' : 'f') + '.' + sp.no + '.' + Math.round(sp.hz * 10) + '.';
   const text = sp.word ? sp.word.join('\n') : null;
-  if (text !== null && /^[\x20-\x7e\n]*$/.test(text)) return K_URL + '#' + head('w') + Math.round(sp.ret) + '.' + Math.round(sp.round) + '.' + Math.round(sp.thick) + '.' + b64url(new TextEncoder().encode(text));
+  if (text !== null && /^[\x20-\x7e]*$/.test(text)) return K_URL + '#' + head('w') + Math.round(sp.ret) + '.' + Math.round(sp.round) + '.' + Math.round(sp.thick) + '.' + b64url(new TextEncoder().encode(text));
   const p = sp.q.p, C = sp.q.hasZ ? 3 : 2, Q = 128; let K = 288, d = geomData(p, K, C, Q);
   while (d.length > K_DATA_MAX && K > 96) { K -= 32; d = geomData(p, K, C, Q); }
   return K_URL + '#' + head('g') + K + '.' + C + '.' + Q + '.' + d; }
@@ -231,11 +237,11 @@ function decodeSpec(frag) { const f = frag.replace(/^#/, ''), parts = f.split('.
 
 // The public page of a specimen: rebuilds the sound from the link, draws it as an X-Y scope would, plays it and saves it as WAV.
 // Nothing leaves the phone: the shape is in the fragment (after #), which the browser does not send to the server.
-const SR = 48000, SECS = 12, MOTION_NAME = { static: 'STILL', swing: 'SWING 25 DEG', turn: 'TURN', spin: 'SPIN' };
+const SR = 48000, SECS = 12, MOTION_NAME = { static: 'STILL', sway: 'SWAY ' + SWAY_DEG + ' DEG', swing: 'SWING 25 DEG', turn: 'TURN', spin: 'SPIN' };
 const $ = id => document.getElementById(id), esc = s => s.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 function mot(m, persp, x, y, z, u) { if (m === 'static') return [x, y];
   if (m === 'spin') { const a = 2 * Math.PI * u, c = Math.cos(a), s = Math.sin(a); return [x * c - y * s, x * s + y * c]; }
-  const a = m === 'swing' ? 25 * Math.PI / 180 * Math.sin(2 * Math.PI * u) : 2 * Math.PI * u, c = Math.cos(a), s = Math.sin(a), X = x * c + z * s, Z = -x * s + z * c, k = persp ? 3 / (3 - Z) : 1; return [X * k, y * k]; }
+  const a = m === 'swing' || m === 'sway' ? (m === 'sway' ? SWAY_DEG : 25) * Math.PI / 180 * Math.sin(2 * Math.PI * u) : 2 * Math.PI * u, c = Math.cos(a), s = Math.sin(a), X = x * c + z * s, Z = -x * s + z * c, k = persp ? 3 / (3 - Z) : 1; return [X * k, y * k]; }
 function atQ(q, ph) { const M = q.p.length / 3 - 1, i = Math.min(M - 1, Math.floor(ph * M)), f = ph * M - i, a = i * 3, b = a + 3; return [q.p[a] + (q.p[b] - q.p[a]) * f, q.p[a + 1] + (q.p[b + 1] - q.p[a + 1]) * f, q.p[a + 2] + (q.p[b + 2] - q.p[a + 2]) * f]; }
 function render(sp) { const n = Math.max(8, Math.round(SR / sp.hz)), moving = sp.motion !== 'static', figs = Math.max(1, Math.round(SECS * SR / n)), tot = figs * n, L = new Float32Array(tot), R = new Float32Array(tot);
   for (let s = 0; s < tot; s++) { const [x, y, z] = atQ(sp.q, (s % n) / n), [X, Y] = mot(sp.motion, sp.persp, x, y, z, moving ? s / tot : 0); L[s] = X; R[s] = Y; }
@@ -253,7 +259,7 @@ function show() {
   $('body').innerHTML = `<div class="no">${no}</div><div class="dim">${what}</div>
 <canvas id="xy" width="1000" height="1000"></canvas>
 <canvas id="tr" class="tr" width="1000" height="192"></canvas>
-<div class="dim">${SP.hz.toFixed(1)} HZ  /  ${SECS} S LOOP  /  ${MOTION_NAME[SP.motion]}${SP.motion === 'swing' || SP.motion === 'turn' ? (SP.persp ? ', PERSPECTIVE' : '') : ''}<br>LEFT CHANNEL = X   RIGHT CHANNEL = Y</div>
+<div class="dim">${SP.hz.toFixed(1)} HZ  /  ${SECS} S LOOP  /  ${MOTION_NAME[SP.motion]}${SP.motion === 'swing' || SP.motion === 'sway' || SP.motion === 'turn' ? (SP.persp ? ', PERSPECTIVE' : '') : ''}<br>LEFT CHANNEL = X   RIGHT CHANNEL = Y</div>
 <div class="row"><button id="play">PLAY</button><a class="btn" id="save" download="katachi-${no}.wav">SAVE WAV</a></div>
 <p>THIS SOUND IS A SHAPE. PLAY IT INTO AN OSCILLOSCOPE IN X-Y MODE, LEFT TO X, RIGHT TO Y, AND THE SHAPE COMES BACK.</p>
 <p class="zh">這段聲音就是一個形狀。把它接到示波器的 X-Y 模式（左聲道接 X、右聲道接 Y），形狀就會回來。</p>
