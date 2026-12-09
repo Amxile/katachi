@@ -19,7 +19,7 @@ footer{margin-top:30px;padding-top:14px;border-top:1px solid #3a1c00;font-size:1
 </style></head><body><main id="m">
 <h1>KATACHI OSCILLATOR / SPECIMEN</h1>
 <div id="body"></div>
-<footer>SUSAKU KATACHI OSCILLATOR<br>BUREAU OF OBSERVATION / RESONANCE STATION<br>(C) 2026 JEFFREY LEE<br><span id="ver">LINK FORMAT 1 / PAGE OF KATACHI 0.9.1</span></footer>
+<footer>SUSAKU KATACHI OSCILLATOR<br>BUREAU OF OBSERVATION / RESONANCE STATION<br>(C) 2026 JEFFREY LEE<br><span id="ver">LINK FORMAT 1 / PAGE OF KATACHI 0.9.2</span></footer>
 </main>
 <script>
 /* Hershey fonts (A. V. Hershey 1967; hersheytext, MIT). Engine and link format 1: KATACHI 0.9 (frozen copy). */
@@ -190,7 +190,8 @@ const K_B64 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_'
 const K_MOT = { static: 's', sway: 'y', swing: 'w', turn: 't', spin: 'p' }, SWAY_DEG = 5;     // SWAY: +-5 deg [setting: owner 2026-12-09]
 const K_DATA_MAX = 620;                      // characters of geometry: the QR stays at version 18 or below (89 modules, level L)
 // centre (dev.19, owner 2026-12-09: a second line sat flush left under the first): each line moved so the middle of its ink is at x = 0.
-// The public page rebuilds a kind w link without it (format 1 is frozen), so the machine sends a word of two lines as geometry (encodeSpec).
+// 0.9.1 (independent test: two lines sent as 288 points read badly on the phone, MIA as MΓA): the public page rebuilds a kind w link with the
+// lines centred too, so a Latin word of one or two lines is sent as its text again. Only test links had two lines as text before (none given out).
 function wordStrokes(lines, centre = false) { const out = []; let y = 0;
   for (const ln of lines) { let x = 0; const row = [];
     for (const ch of ln) { const cp = ch.codePointAt(0);
@@ -211,7 +212,7 @@ function geomData(p, K, C, Q) { const M = p.length / 3 - 1; let s = '', pv = [0,
 // spec: { no, q, word (lines) or null, hz, motion, persp, ret, round, thick }
 function encodeSpec(sp) { const head = kind => '1' + kind + K_MOT[sp.motion] + (sp.persp ? 'p' : 'f') + '.' + sp.no + '.' + Math.round(sp.hz * 10) + '.';
   const text = sp.word ? sp.word.join('\n') : null;
-  if (text !== null && /^[\x20-\x7e]*$/.test(text)) return K_URL + '#' + head('w') + Math.round(sp.ret) + '.' + Math.round(sp.round) + '.' + Math.round(sp.thick) + '.' + b64url(new TextEncoder().encode(text));
+  if (text !== null && /^[\x20-\x7e\n]*$/.test(text)) return K_URL + '#' + head('w') + Math.round(sp.ret) + '.' + Math.round(sp.round) + '.' + Math.round(sp.thick) + '.' + b64url(new TextEncoder().encode(text));
   const p = sp.q.p, C = sp.q.hasZ ? 3 : 2, Q = 128; let K = 288, d = geomData(p, K, C, Q);
   while (d.length > K_DATA_MAX && K > 96) { K -= 32; d = geomData(p, K, C, Q); }
   return K_URL + '#' + head('g') + K + '.' + C + '.' + Q + '.' + d; }
@@ -221,7 +222,7 @@ function decodeSpec(frag) { const f = frag.replace(/^#/, ''), parts = f.split('.
   const motion = Object.keys(K_MOT).find(k => K_MOT[k] === h[2]), persp = h[3] === 'p', no = parseInt(parts[1], 10), hz = parseInt(parts[2], 10) / 10;
   if (!motion || !(no >= 0) || !(hz >= 20 && hz <= 400)) throw new Error('bad header');
   if (h[1] === 'w') { const ret = +parts[3], round = +parts[4], thick = +parts[5], text = new TextDecoder().decode(unb64url(parts[6] || ''));
-    N = 256; ENG.round = round / 1000; let st = fitStrokes(wordStrokes(text.split('\n'))); st = extrude(st, thick / 100 * N); const q = engine(st, ret / 100);
+    N = 256; ENG.round = round / 1000; let st = fitStrokes(wordStrokes(text.split('\n'), true)); st = extrude(st, thick / 100 * N); const q = engine(st, ret / 100);
     if (!q) throw new Error('empty'); return { no, hz, motion, persp, kind: 'word', text, q }; }
   if (h[1] !== 'g') throw new Error('bad kind');
   const K = +parts[3], C = +parts[4], Q = +parts[5], d = parts[6] || '', pts = []; let j = 0; const pv = [0, 0, 0];
