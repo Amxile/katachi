@@ -265,7 +265,7 @@ function show() {
 <p>THIS SOUND IS A SHAPE. PLAY IT INTO AN OSCILLOSCOPE IN X-Y MODE, LEFT TO X, RIGHT TO Y, AND THE SHAPE COMES BACK.</p>
 <p class="zh">這段聲音就是一個形狀。把它接到示波器的 X-Y 模式（左聲道接 X、右聲道接 Y），形狀就會回來。</p>
 <p class="dim">ON SPEAKERS OR HEADPHONES, KEEP IT QUIET.<br><span class="zh">用喇叭或耳機聽時，請把音量放小。</span></p>
-<p class="dim">THE SHAPE IS IN THE LINK ITSELF AND IS REBUILT ON THIS PHONE. NOTHING IS STORED OR SENT.<br><span class="zh">形狀就在連結裡，在這支手機上重建；沒有任何資料被儲存或傳送。</span></p>`;
+<p class="dim">THE SHAPE IS IN THE LINK ITSELF AND IS REBUILT ON THIS PHONE. THE SHAPE IS NEVER STORED OR SENT; ONLY AN ANONYMOUS VISIT IS COUNTED.<br><span class="zh">形狀就在連結裡，在這支手機上重建；形狀不會被儲存或傳送，只匿名計算造訪次數。</span></p>`;
   const url = URL.createObjectURL(wav(RR)); $('save').href = url; AU = new Audio(url); AU.loop = true;
   $('play').onclick = () => { if (AU.paused) { AU.volume = .5; AU.play(); $('play').textContent = 'STOP'; $('play').classList.add('on'); } else { AU.pause(); AU.currentTime = 0; $('play').textContent = 'PLAY'; $('play').classList.remove('on'); } };
   requestAnimationFrame(draw); }
@@ -283,4 +283,7 @@ function draw() { const cv = $('xy'); if (!cv) return; const g = cv.getContext('
 addEventListener('hashchange', () => { if (AU) AU.pause(); show(); });
 show();
 
-</script></body></html>
+</script>
+<!-- Visit count: a page without the fragment counts the visit, so the shape after # never leaves the phone (browsers never send the fragment as referrer). -->
+<iframe src="visit.html" hidden aria-hidden="true" tabindex="-1" title="" referrerpolicy="no-referrer" style="display:none"></iframe>
+</body></html>
